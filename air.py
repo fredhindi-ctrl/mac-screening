@@ -57,7 +57,7 @@ def details(page):
     if not model or int(model[1]) < 4:
         return None
     size = int(disk[1]) * (1024 if disk[2].upper() == "T" else 1)
-    if int(ram[1]) < 24 or size < 512:
+    if int(ram[1]) < 24 or size not in (512, 1024):
         return None
     price = re.search(r"\b\d[\d ]*,\d\d\s*€", text.split(clean(title[1]), 1)[-1])
     return f"{clean(title[1])} · {ram[1]} Go · SSD {disk[1]} {disk[2]}o", (price[0] if price else "prix à vérifier")
@@ -94,6 +94,7 @@ def main(notify=False):
                 if part in previous:
                     current[part] = previous[part]
     new = [v for k, v in current.items() if k not in previous]
+    new.sort(key=lambda offer: "SSD 1 To" not in offer[0])
     print(f"{len(links)} références, {len(new)} nouveautés, {len(errors)} erreurs")
     if notify and new:
         rows = [f'<p><a href="{escape(url)}">{escape(name)}</a> — {escape(price)}</p>'
