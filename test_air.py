@@ -89,3 +89,24 @@ class AirTests(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 air.main(record=True)
             record.assert_not_called()
+
+    def test_midnight_first(self):
+        def offer(color, disk):
+            return [f"{NAME} – {color} · 24 Go · SSD {disk}", "1 449,00 €", "url"]
+
+        offers = {"a": offer("Argent", "1 To"), "b": offer("Minuit", "512 Go"),
+                  "c": offer("Minuit", "1 To")}
+        with tempfile.TemporaryDirectory() as d, patch.object(air, "STATE", Path(d)/"state"), \
+                patch.object(air, "get", return_value=CAT), \
+                patch.object(air, "products", return_value=offers), \
+                patch.object(air, "inspect", side_effect=lambda item: item[1]), \
+                patch.object(air.check, "send_mail") as mail:
+            air.main(True)
+            subject, html = mail.call_args.args
+            self.assertIn("[Minuit]", subject)
+            self.assertLess(html.index(offers["c"][0]), html.index(offers["b"][0]))
+            self.assertLess(html.index(offers["b"][0]), html.index(offers["a"][0]))
+            offers["d"] = offer("Bleu ciel", "1 To")
+            air.main(True)
+            self.assertNotIn("[Minuit]", mail.call_args.args[0])
+            self.assertIn("Bleu ciel", mail.call_args.args[1])
