@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['air.py', '.github/workflows/air.yml']
+    paths: ['air.py', 'air_history.py', '.github/workflows/air.yml']
 
 permissions:
   contents: write
@@ -27,21 +27,24 @@ jobs:
       - run: python -m unittest test_air
       - name: Relever les disponibilités sans envoyer de message
         if: vars.AIR_NOTIFY == 'false'
-        run: python air.py
+        run: python air.py --record
       - name: Alerter uniquement le titulaire du compte
         if: vars.AIR_NOTIFY != 'false'
         env:
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           MAIL_TO: ${{ secrets.GMAIL_USER }}
-        run: python air.py --notify
+        run: python air.py --record --notify
       - name: Mémoriser les disponibilités
-        if: always() && vars.AIR_NOTIFY != 'false' && hashFiles('air-state.json') != ''
+        if: always()
         run: |
           git config user.name "veille-bot"
           git config user.email "veille-bot@users.noreply.github.com"
-          git add air-state.json
+          for file in air-state.json air-history.jsonl AIR.md; do
+            if [ -f "$file" ]; then git add "$file"; fi
+          done
           if ! git diff --cached --quiet; then
             git commit -m "Mise à jour des disponibilités Air"
-            git push
+            git pull --rebase origin main
+            git push origin HEAD:main
           fi
