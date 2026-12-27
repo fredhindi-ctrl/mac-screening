@@ -62,3 +62,30 @@ class AirTests(unittest.TestCase):
             status = 'true'
             air.main(True)
             self.assertEqual(mail.call_count, 2)
+
+    def test_history(self):
+        from datetime import datetime, timedelta, timezone
+        from air_history import record
+        start = datetime(2026, 12, 1, 8, tzinfo=timezone.utc)
+        offer = [NAME + " · 24 Go · SSD 1 To", "1 449,00 €", "url"]
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d)
+            def scan(minutes, offers):
+                record(folder, offers, start + timedelta(minutes=minutes))
+            scan(0, {})
+            scan(10, {"A": offer, "B": offer})
+            scan(20, {"A": offer, "B": offer})
+            scan(30, {"A": [offer[0], "1 429,00 €", "url"]})
+            scan(50, {})
+            scan(130, {"B": offer})
+            result = (folder / "AIR.md").read_text()
+            self.assertIn("Prix modifié", result)
+            self.assertIn("| 2 | 2 h 00 | 0 h 30 |", result)
+            self.assertEqual(len((folder / "air-history.jsonl").read_text().splitlines()), 5)
+
+    def test_incomplete_scan(self):
+        with patch.object(air, "get", side_effect=[CAT, ValueError("indisponible")]), \
+                patch.object(air.air_history, "record") as record:
+            with self.assertRaises(SystemExit):
+                air.main(record=True)
+            record.assert_not_called()
