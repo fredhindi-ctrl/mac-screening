@@ -77,6 +77,10 @@ def inspect(item):
         return (*spec, url)
 
 
+def is_midnight(offer):
+    return "minuit" in offer[0].casefold()
+
+
 def main(notify=False, record=False):
     links = products(get(CATALOG))
     previous = json.loads(STATE.read_text()) if STATE.exists() else {}
@@ -95,14 +99,17 @@ def main(notify=False, record=False):
                 if part in previous:
                     current[part] = previous[part]
     new = [v for k, v in current.items() if k not in previous]
-    new.sort(key=lambda offer: "SSD 1 To" not in offer[0])
+    new.sort(key=lambda offer: (not is_midnight(offer), "SSD 1 To" not in offer[0]))
     print(f"{len(links)} références, {len(new)} nouveautés, {len(errors)} erreurs")
     if record and not errors:
         air_history.record(STATE.parent, current)
     if notify and new:
         rows = [f'<p><a href="{escape(url)}">{escape(name)}</a> — {escape(price)}</p>'
                 for name, price, url in new]
-        check.send_mail("Apple France · MacBook Air 13″ reconditionné disponible", "".join(rows))
+        subject = "Apple France · MacBook Air 13″ reconditionné disponible"
+        if is_midnight(new[0]):
+            subject = "[Minuit] " + subject
+        check.send_mail(subject, "".join(rows))
     if notify and previous != current:
         STATE.write_text(json.dumps(current, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
     if errors:
