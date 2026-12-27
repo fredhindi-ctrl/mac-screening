@@ -21,6 +21,19 @@ class AirTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             air.products("error")
 
+    def test_m5_24gb_1tb(self):
+        catalog = CAT.replace("M4", "M5").replace("test4f", "test5f")
+        page = PAGE.replace("M4", "M5")
+        with tempfile.TemporaryDirectory() as d, patch.object(air, "STATE", Path(d)/"state"), \
+                patch.object(air, "get", side_effect=[catalog, page, '{"isBuyable":true}'] * 2), \
+                patch.object(air.check, "send_mail") as mail:
+            air.main(True)
+            air.main(True)
+            mail.assert_called_once()
+            html = mail.call_args.args[1]
+            for field in ("M5", "24 Go", "SSD 1 To", "/product/test5f/a"):
+                self.assertIn(field, html)
+
     def test_alert(self):
         status = 'true'
 
