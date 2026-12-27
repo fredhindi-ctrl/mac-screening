@@ -9,6 +9,7 @@ from urllib.parse import unquote
 from concurrent.futures import ThreadPoolExecutor
 
 import check
+import air_history
 
 ROOT = "https://www.apple.com/fr/shop/"
 CATALOG = ROOT + "refurbished/mac/macbook-air"
@@ -76,7 +77,7 @@ def inspect(item):
         return (*spec, url)
 
 
-def main(notify=False):
+def main(notify=False, record=False):
     links = products(get(CATALOG))
     previous = json.loads(STATE.read_text()) if STATE.exists() else {}
     current = {}
@@ -96,6 +97,8 @@ def main(notify=False):
     new = [v for k, v in current.items() if k not in previous]
     new.sort(key=lambda offer: "SSD 1 To" not in offer[0])
     print(f"{len(links)} références, {len(new)} nouveautés, {len(errors)} erreurs")
+    if record and not errors:
+        air_history.record(STATE.parent, current)
     if notify and new:
         rows = [f'<p><a href="{escape(url)}">{escape(name)}</a> — {escape(price)}</p>'
                 for name, price, url in new]
@@ -107,4 +110,4 @@ def main(notify=False):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:] == ["--notify"])
+    main("--notify" in sys.argv, "--record" in sys.argv)
