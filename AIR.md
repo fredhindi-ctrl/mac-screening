@@ -1,6 +1,6 @@
 # MacBook Air 13 pouces · Apple France reconditionné
 
-Du 27/12/2026 17:44 au 29/12/2026 03:19 (Paris). Mise à jour à chaque changement et au premier relevé complet de la journée.
+Du 27/12/2026 17:44 au 30/12/2026 04:11 (Paris). Mise à jour à chaque changement et au premier relevé complet de la journée.
 
 ## Fréquence par configuration
 
